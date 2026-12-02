@@ -12,18 +12,20 @@
   import { debugStats } from "$lib/debugStats.js";
 
   let { data } = $props();
+  // Data is loaded once; the page never re-runs load()
+  // svelte-ignore state_referenced_locally
   const phrases = data.phrases?.length ? data.phrases : FALLBACK;
 
   const usedOggetti = new Set();
 
-  // Oggetto nella lingua corrente (oggetto_en = termine della traduzione di Weaver)
+  // Label in the current language (oggetto_en comes from Weaver's translation)
   const oggettoFor = (p) =>
     (i18n.lang === "en" && p?.oggetto_en) || p?.oggetto || "";
 
   let machineRef;
   let physicsRef;
 
-  // Al cambio lingua: rinomina le parole nell'imbuto e ridisegna i cassetti aperti
+  // On language change: relabel falling words and redraw open drawers
   $effect(() => {
     physicsRef?.setLang(i18n.lang);
     if (machineState === "open") {
@@ -33,10 +35,10 @@
     invalidateLayout();
   });
 
-  // Layout and scaling: the machine is designed for a 50x70" screen, but should scale to fit
+  // Designed for the 50x70" exhibition screen, scaled to fit elsewhere
   const DESIGN_WIDTH = 1512;
   const MIN_PAGE_SCALE = 0.55;
-  // Vertical layout: how far (px) the machine + its sticky text sit above the bottom edge
+  // Portrait layout: distance (px) of the machine from the bottom edge
   const MACHINE_LIFT = 360;
 
   const MOBILE_MAX_SIDE = 640;
@@ -138,6 +140,7 @@
     knobAng += delta;
   }
 
+  // Letter of wheel `wi` currently facing the reader
   const snapLetter = (wi) =>
     ((Math.round(N_LET / 4 - (wheelAng[wi] * N_LET) / (2 * Math.PI)) % N_LET) +
       N_LET) %
@@ -160,12 +163,13 @@
     return pick;
   }
 
+  // Wheels settled: open three drawers and pick their quotes.
   function finalize() {
     if (machineState === "open") return;
     machineState = "open";
     let chosen = [...activeSnap];
     if (chosen.some((c) => c < 0)) {
-      const pool = Array.from({ length: 9 }, (_, i) => i);
+      const pool = Array.from({ length: N_LET }, (_, i) => i);
       chosen = [];
       for (let i = 0; i < 3; i++)
         chosen.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
@@ -398,7 +402,7 @@
     debugStats.machine = machineState;
 
     if (physicsBusy || machineBusy() || layoutDirty) {
-      debugStats.state = "attivo";
+      debugStats.state = "active";
       scheduleActive();
     } else {
       debugStats.state = "idle";
@@ -562,8 +566,7 @@
         ? 'w-[min(100%,calc((100dvh-40px)*1220/900))]'
         : 'w-[min(100%,calc((100dvh-120px)*1220/900))]'}"
     >
-      <!-- Mobile: the machine is full-width, so the label running down the
-           right of the cord would fall off-screen; lay it flat above instead -->
+      <!-- On mobile the hint runs flat above the cord, not beside it -->
       <CordHint
         show={showHint}
         text={t().hint}

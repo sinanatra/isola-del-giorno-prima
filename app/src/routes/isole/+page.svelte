@@ -8,27 +8,20 @@
     CanvasSource,
     getFirstEncodableVideoCodec,
   } from "mediabunny";
-  import { createSketch } from "./sketch.js";
+  import { createSketch } from "$lib/isole/sketch.js";
   import Controls from "$lib/isole/Controls.svelte";
   import Citazioni from "$lib/isole/Citazioni.svelte";
   import Lista from "$lib/isole/Lista.svelte";
-  import { BLUE, CREAM } from "$lib/isole/palette.js";
+  import { BLUE, BACKGROUND } from "$lib/isole/palette.js";
   import { DEFAULT_FORMAT, canvasSize, fileSuffix } from "$lib/isole/format.js";
 
   const COLOR_TOKENS = { blue: BLUE, black: "#000000" };
   const resolveColor = (v, fallback) => (v === undefined ? fallback : (COLOR_TOKENS[v] ?? v));
   const FRAMERATE = 30;
-  // Export resolution ("2K" long edge), deliberately independent of
-  // targetLong: targetLong is the sketch's actual coordinate system (fontSize,
-  // titlePerp, shadow sizing are all absolute pixel values calibrated against
-  // it), not just an export-quality knob — changing it rescales the map/path
-  // geometry but not those absolute values, throwing text/shadows out of
-  // proportion. This only controls how large a buffer compositeFrame scales
-  // everything into at capture time.
+  // Video export height. Independent of targetLong, which is the sketch's
+  // own coordinate system (font sizes are calibrated against it).
   const EXPORT_LONG = 1920;
-  // Explicit bitrate is respected far more predictably by hardware encoders
-  // than qualitative "quality" hints (which were landing at ~50-60 Mbps).
-  // 2K at 10 Mbps yields ~330-400MB for the full ~263s preset.
+  // Explicit bitrate: hardware encoders ignore quality hints.
   const EXPORT_BITRATE = 10_000_000;
 
   let { data } = $props();
@@ -150,8 +143,7 @@
   );
 
   let automationPresets = $derived(automationConfig?.presets ?? []);
-  // The top category dropdown is the source of truth: it picks which preset
-  // (i.e. which category) preview/automation use.
+  // The category dropdown picks the preset used by preview and automation.
   let automationPreset = $derived(
     automationPresets.find((p) => p.category === ui.category) ??
       automationPresets.find((p) => p.id === automationPresetId) ??
@@ -167,6 +159,7 @@
     return value == null ? value : JSON.parse(JSON.stringify(value));
   }
 
+  // First three phrases of a category, for the __CATEGORY_PHRASES__ token.
   function buildCategoryPhraseText(category) {
     return (data?.menzioni ?? [])
       .filter((item) => {
@@ -179,6 +172,7 @@
       .join("\n\n");
   }
 
+  // Fills __TOKENS__ in a preset's steps, recursively.
   function replaceAutomationTokens(input, preset) {
     if (typeof input === "string") {
       return input
@@ -195,13 +189,12 @@
   }
 
   function buildAutomationSteps(preset) {
-    const baseSteps = automationConfig.basePreset?.steps ?? automationConfig.base?.steps ?? [];
+    const baseSteps = automationConfig.basePreset?.steps ?? [];
     return deepClone(baseSteps).map((step) => replaceAutomationTokens(step, preset));
   }
 
-  // Loads a dataset's contours for a format, preferring the format's variant
-  // (contours1_916.json) and falling back to the plain file. Bumping
-  // geoVersion also makes the sketch reload the matching image.
+  // Loads a dataset's contours, preferring the format variant
+  // (contours1_916.json). Bumping geoVersion reloads the sketch's image.
   async function loadGeo(dataset, fmt) {
     const ds = dataset === "default" ? "" : dataset;
     const urls = [...new Set([
@@ -218,7 +211,7 @@
         geoVersion++;
         return;
       }
-    } catch (_) {}
+    } catch {}
   }
 
   async function selectDataset(name) {
@@ -257,6 +250,7 @@
     await tick();
   }
 
+  // Applies one automation step's scene to the UI state.
   async function applyScene(scene = {}) {
     if (scene.dataset !== undefined) await selectDataset(scene.dataset);
     if (scene.format !== undefined) await selectFormat(scene.format);
@@ -322,7 +316,7 @@
   }
 
   function buildFadeGradients(ctx, W, H) {
-    // 80 sketch px on every side, scaled to whatever buffer we're drawing into.
+    // 80 sketch px on every side, scaled to the target buffer
     const fadeW = Math.round(H * (80 / targetLong));
     const fadeH = fadeW;
 
@@ -345,14 +339,8 @@
     return { fadeW, fadeH, top, bottom, left, right };
   }
 
-  // p5 (and the citazioni/lista sketches) render their internal buffer at
-  // window.devicePixelRatio for on-screen crispness — on a Retina/scaled
-  // display that's 2-3x the nominal size (4-9x the pixel *area*), which fed
-  // straight into export meant paying that same multiple in encode cost and
-  // file size for detail nobody watching a normal video can see. Drawing
-  // each source scaled into the fixed nominal W×H here decouples the
-  // exported resolution from whatever screen happens to record it, without
-  // touching the crisp interactive rendering itself.
+  // Flattens map, edge fades and overlays into one W×H frame, so the export
+  // size does not depend on the screen's pixel ratio.
   function compositeFrame(ctx, p5Canvas, fades, W, H) {
     W ??= p5Canvas.width; H ??= p5Canvas.height;
     ctx.drawImage(p5Canvas, 0, 0, p5Canvas.width, p5Canvas.height, 0, 0, W, H);
@@ -367,11 +355,8 @@
     if (lista.open && listaCanvasEl) ctx.drawImage(listaCanvasEl, 0, 0, listaCanvasEl.width, listaCanvasEl.height, 0, 0, W, H);
   }
 
-  // getWritable: optional override for how to obtain the output stream.
-  // Interactive recordings ask via showSaveFilePicker (needs a fresh user
-  // gesture per call); batch recording instead supplies a writable for a
-  // file inside a directory the user picked once, so N videos don't mean N
-  // save dialogs.
+  // Records an MP4 frame by frame. getWritable overrides the save dialog
+  // (batch mode writes into a folder picked once).
   async function recordSession({ prepare = async () => {}, run = async () => {}, getWritable = null } = {}) {
     if (recording) { recAborted = true; return; }
     if (typeof VideoEncoder === "undefined") {
@@ -383,9 +368,7 @@
       return;
     }
 
-    // Ask where to save *before* anything else — showSaveFilePicker needs a
-    // fresh user gesture, and every await between the click and this call
-    // risks losing it.
+    // Ask for the file first: the picker needs a fresh user gesture
     let writable;
     try {
       if (getWritable) {
@@ -419,10 +402,6 @@
       const p5Canvas = document.querySelector("canvas");
       if (!p5Canvas || !p5Instance) throw new Error("canvas not found");
 
-      // Export resolution — same aspect as the sketch's current format, but
-      // sized off EXPORT_LONG rather than targetLong so it never disturbs the
-      // sketch's own coordinate system (see EXPORT_LONG above). Independent
-      // of this display's pixel density too (see compositeFrame).
       const { W: outW, H: outH } = canvasSize(format, EXPORT_LONG);
 
       const comp = document.createElement("canvas");
@@ -439,7 +418,7 @@
       if (!codec) throw new Error("Nessun codec video utilizzabile in questo browser.");
 
       output = new Output({
-        format: new Mp4OutputFormat({ fastStart: false }), // stream straight through, never buffer the whole file
+        format: new Mp4OutputFormat({ fastStart: false }), // stream to disk
         target: new StreamTarget(writable),
       });
       videoSource = new CanvasSource(comp, {
@@ -450,14 +429,7 @@
       output.addVideoTrack(videoSource, { frameRate: FRAMERATE });
       await output.start();
 
-      // Drive p5's draw loop ourselves, one real draw per captured video
-      // frame, instead of letting a hijacked global clock pace things (that
-      // hack — CCapture's TimeWarp — was the root cause of the canvas
-      // freezing whenever the save step failed: an error there could skip
-      // restoring the real requestAnimationFrame/setTimeout it had patched).
-      // The citazioni/lista overlays run their own separate p5 sketches with
-      // their own real-time loops, so they need the same treatment — pausing
-      // and advancing them are already-safe no-ops when neither is open.
+      // Drive every sketch manually: one draw per captured frame.
       wasLooping = p5Instance.isLooping();
       p5Instance.noLoop();
       if (cit.open) citActions.pause();
@@ -466,15 +438,13 @@
       const captureFrame = async () => {
         if (recAborted) throw new Error("aborted");
         await p5Instance.redraw();
-        // A scene change can (re)open citazioni/lista mid-recording, which
-        // (re)mounts a fresh, self-driving sketch instance — pause is
-        // idempotent, so calling it every frame catches that immediately.
+        // Re-pause every frame: a scene change may remount an overlay
         if (cit.open) { citActions.pause(); citActions.advance(); }
         if (lista.open) { listaActions.pause(); listaActions.advance(); }
         compositeFrame(compCtx, p5Canvas, fades, outW, outH);
         const timestamp = frameIndex / FRAMERATE;
         frameIndex++;
-        await videoSource.add(timestamp, 1 / FRAMERATE); // awaiting respects encoder/writer backpressure
+        await videoSource.add(timestamp, 1 / FRAMERATE); // respects backpressure
       };
 
       await run({ frame: captureFrame });
@@ -488,9 +458,7 @@
         recPhase = "…";
         try {
           videoSource?.close();
-          // Save whatever was captured, whether the loop finished naturally
-          // or was stopped early by the user — matches the previous "rec"
-          // button's stop-and-keep-what-you-have behavior.
+          // Keep whatever was captured, even if stopped early
           await output.finalize();
         } catch (e) {
           console.error("recording save error:", e);
@@ -502,14 +470,10 @@
           }
         }
       }
-      // Safety net: Output.finalize()/cancel() close the underlying writer
-      // themselves, but make sure the file handle is never left open/locked
-      // if something threw before output was even created.
+      // Never leave the file locked if we failed before creating the output
       try {
         await writable.close();
-      } catch {
-        /* already closed */
-      }
+      } catch {}
       await restoreSessionState(snapshot);
       recording = false;
       recPhase = "";
@@ -517,8 +481,7 @@
     }
   }
 
-  // Shared by a single automation recording and each video in a batch: walks
-  // every step's scene + duration, capturing exactly one frame at a time.
+  // Plays each step's scene for its duration, one frame at a time.
   async function runAutomationSteps(steps, frame, phasePrefix = "") {
     for (let index = 0; index < steps.length; index++) {
       const step = steps[index];
@@ -552,15 +515,10 @@
     });
   }
 
-  // Records a whole queue of presets back-to-back into one folder, asking
-  // where to save just once (a per-video showSaveFilePicker would mean a
-  // dialog to click through for every single video). The queue itself lives
-  // in an editable JSON file rather than hardcoded here.
+  // Records every preset listed in batch-record.json into one folder.
   async function startBatchRecording() {
     if (batchActive) {
-      // Stop the batch: abort whichever video is currently recording (its
-      // partial footage is still saved, same as the regular stop button) and
-      // don't start any further ones.
+      // Stop: the current video keeps its partial footage
       batchAborted = true;
       recAborted = true;
       return;
@@ -600,11 +558,7 @@
     for (let i = 0; i < queue.length; i++) {
       if (batchAborted) break;
       batchIndex = i + 1;
-      // Each entry is either just a preset id, or { preset, dataset, format }
-      // to also pick which underlying map (the 1-5 dataset selector) and
-      // canvas format ("3:4" / "9:16") that video uses — presets themselves
-      // only ever set the category, never the map. Without a format the
-      // one currently selected in the UI is used.
+      // Entry: a preset id, or { preset, dataset?, format? }
       const entry = queue[i];
       const presetId = typeof entry === "string" ? entry : entry?.preset;
       const datasetId = typeof entry === "string" ? null : entry?.dataset;
@@ -626,8 +580,7 @@
       ui.category = preset.category;
       await tick();
 
-      // Duplicate names in the queue (e.g. recording the same preset twice)
-      // get a numbered suffix so they don't overwrite each other.
+      // Number duplicate names so they don't overwrite each other
       const baseName = `${presetId}${fileSuffix(format)}`;
       nameCounts[baseName] = (nameCounts[baseName] ?? 0) + 1;
       const dupSuffix = nameCounts[baseName] > 1 ? `_${nameCounts[baseName]}` : "";
@@ -754,9 +707,7 @@
       loadError = String(err);
     }
 
-    // Probe sequentially (contours1.json, contours2.json, …) until one is
-    // missing, instead of a fixed cap — new datasets just need to keep the
-    // numbering contiguous.
+    // Discover datasets: contours1.json, contours2.json, … until one is missing
     const found = [];
     for (let i = 1; ; i++) {
       const ok = await fetch(`/data/contours${i}.json`, { method: "HEAD" })
@@ -828,10 +779,10 @@
     <p class="p-4 text-red-600">{loadError}</p>
   {:else if isReady}
     <P5 {sketch} on:instance={(e) => (p5Instance = e.detail)} />
-    <div class="absolute inset-x-0 top-0 h-20 pointer-events-none" style="background: linear-gradient(to bottom, {CREAM}, transparent)"></div>
-    <div class="absolute inset-x-0 bottom-0 h-20 pointer-events-none" style="background: linear-gradient(to top, {CREAM}, transparent)"></div>
-    <div class="absolute inset-y-0 left-0 w-20 pointer-events-none" style="background: linear-gradient(to right, {CREAM}, transparent)"></div>
-    <div class="absolute inset-y-0 right-0 w-20 pointer-events-none" style="background: linear-gradient(to left, {CREAM}, transparent)"></div>
+    <div class="absolute inset-x-0 top-0 h-20 pointer-events-none" style="background: linear-gradient(to bottom, {BACKGROUND}, transparent)"></div>
+    <div class="absolute inset-x-0 bottom-0 h-20 pointer-events-none" style="background: linear-gradient(to top, {BACKGROUND}, transparent)"></div>
+    <div class="absolute inset-y-0 left-0 w-20 pointer-events-none" style="background: linear-gradient(to right, {BACKGROUND}, transparent)"></div>
+    <div class="absolute inset-y-0 right-0 w-20 pointer-events-none" style="background: linear-gradient(to left, {BACKGROUND}, transparent)"></div>
     {#key format}
     {#if cit.open}
       <div class="absolute inset-0 overflow-hidden pointer-events-none">

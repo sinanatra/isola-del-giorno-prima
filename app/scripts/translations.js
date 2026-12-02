@@ -1,5 +1,5 @@
-// Pre-generates IT→EN translations for phrases lacking oggetto_en/testo_en.
-// npm run translations [-- --all]
+// Pre-generates IT→EN translations for phrases without oggetto_en/testo_en.
+// npm run translations [-- --all]  (--all regenerates everything)
 
 import { readFile, writeFile } from "node:fs/promises";
 import { FALLBACK } from "../src/lib/macchina/constants.js";
@@ -62,5 +62,5 @@ for (const p of phrases) {
 
 await writeFile(OUT, JSON.stringify(out, null, 2) + "\n");
 console.log(
-  `${added} nuove traduzioni — ${Object.keys(out.texts).length} testi, ${Object.keys(out.terms).length} termini in ${OUT}`,
+  `${added} new translations — ${Object.keys(out.texts).length} texts, ${Object.keys(out.terms).length} terms in ${OUT}`,
 );

@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import {
-    NS, COLOR, LETTERS, WHEELS, N_LET, PVT, K0, CRANK_R, CRANK_ANG,
+    NS, COLOR, LETTERS, WHEELS, N_LET, PVT,
     COLS_X, ROW0_Y, ROW_STP, BOX_W, BOX_H, D, CYL, CYL_PATH,
   } from './constants.js';
 
@@ -23,7 +23,8 @@
   let cordPolyline, cordHitLine, handleGrp;
   const CORD_HIT_WIDTH = 70;
   const HANDLE_HIT_PAD = 85;
-  // The handle lives in its own SVG mounted on <body>, kept aligned with
+  // The cord handle lives in its own SVG on <body> so it stays above the
+  // page; measure() keeps it aligned with the machine.
   let handleSvg;
   $effect(() => {
     const z = handleZ;
@@ -38,6 +39,7 @@
   const CORD_BOUNDS = { xMin: 30, xMax: 1250, yMin: 60, yMax: 1010 };
   const CORD_HANDLE_MARGIN = 40;
 
+  // Longest pull at this angle that keeps the handle inside CORD_BOUNDS.
   function maxPullForAngle(angle) {
     const cosA = Math.cos(angle), sinA = Math.sin(angle);
     let maxR = Infinity;
@@ -56,8 +58,8 @@
     CORD_REST_ANGLE + CORD_MAX_SWING,
     Math.acos(Math.min(1, Math.max(-1, (CORD_BOUNDS.xMin + CORD_HANDLE_MARGIN - CORD_GUIDE.x) / CORD_REST_LEN))),
   );
-  let cordAngle      = CORD_REST_ANGLE; 
-  let cordPullOff    = 0;               
+  let cordAngle      = CORD_REST_ANGLE;
+  let cordPullOff    = 0;
   let cordSpringRaf  = 0;
   let cordDragging   = false;
   let cordLastSvgX   = 0;
@@ -87,7 +89,7 @@
 
   const svgVelToPx = v => v * (svgBox?.width ?? 800) / 1220;
 
-  // ── Cord visual & interaction ────────────────────────────────────
+  // ── Cord ─────────────────────────────────────────────────────────
   function updateCord(shakeX = 0) {
     const { x: hx, y: hy } = cordHandlePos();
     const pts = `${hx + shakeX} ${hy} ${CORD_GUIDE.x} ${CORD_GUIDE.y} ${PVT.x} ${PVT.y}`;
@@ -106,7 +108,7 @@
     if (!springStartTs) springStartTs = ts;
     const t = Math.min((ts - springStartTs) / 260, 1);
     const e = 1 - Math.pow(1 - t, 3);
-    // slight overshoot past rest for a natural pendulum settle
+    // Slight overshoot for a pendulum-like settle
     const overshoot = Math.sin(t * Math.PI) * 0.08 * (springAngleFrom - CORD_REST_ANGLE);
     cordAngle   = springAngleFrom + (CORD_REST_ANGLE - springAngleFrom) * e - overshoot;
     cordPullOff = springPullFrom * (1 - e);
@@ -192,7 +194,7 @@
     if (ready && !cordDragging) updateCord(idleShakeX(performance.now()));
   }
 
-  // ── Called every active rAF frame from the parent ───────────────
+  // ── Per-frame update, driven by the page loop ───────────────────
   let lastKnob = NaN, lastScroll = NaN;
   const lastWheel = [NaN, NaN, NaN];
   const lastSlot = [null, null, null];
@@ -221,7 +223,7 @@
         el.setAttribute('y', w.cy + w.ry * 0.8 * Math.sin(ang));
         el.style.display = wi < 2 && cosA < 0 ? 'none' : '';
       }
-      // Re-sort letters by y descending so higher-on-screen letters render on top
+      // Higher letters render on top
       const g = wLetEls[wi][0]?.parentNode;
       if (g) {
         [...g.children]
@@ -267,43 +269,28 @@
     drawerOvl.innerHTML = '';
     animDrawers = [];
     if (drawerRaf) { cancelAnimationFrame(drawerRaf); drawerRaf = 0; }
-    svg.appendChild(drawerOvl); // keep drawerOvl as the last SVG child
+    svg.appendChild(drawerOvl); // keep the overlay as the last SVG child
 
-    // During scroll: just color the existing SVG circles, no overlay
-    if (!showCards) {
-      highlightBoxes(pairs);
-      return;
-    }
-
-    // Finalized: color circles for open drawers too
     highlightBoxes(pairs);
-    if (!pairs.length) return;
+    // While spinning only the box dots light up; drawers open once settled
+    if (!showCards || !pairs.length) return;
 
-    // Higher on screen (lower row+col) rendered last = on top
-    const ordered = [...pairs]
+    // Drawers higher on screen are drawn last, on top
+    [...pairs]
       .map((p, i) => ({ p, i }))
-      .sort((a, b) => (b.p[0] + b.p[1]) - (a.p[0] + a.p[1]));
-
-    // Instant path: no stagger, no tween
-    if (!animate) {
-      ordered.forEach(({ p: [row, col], i }) => {
-        buildDrawer(COLS_X[col], ROW0_Y + row * ROW_STP, col, row, texts[i] ?? '', false);
+      .sort((a, b) => (b.p[0] + b.p[1]) - (a.p[0] + a.p[1]))
+      .forEach(({ p: [row, col], i }) => {
+        buildDrawer(COLS_X[col], ROW0_Y + row * ROW_STP, texts[i] ?? '', animate);
       });
-      return;
-    }
-
-    ordered.forEach(({ p: [row, col], i }) => {
-      buildDrawer(COLS_X[col], ROW0_Y + row * ROW_STP, col, row, texts[i] ?? '', true);
-    });
   }
 
-  // Card stack: 7 cards offset upper-left → lower-right, matching macchina-02.svg
+  // Card stack rising out of an open drawer, offset diagonally
   const N_CARDS = 28, CARD_W = BOX_W - 4, CARD_H = 22, CARD_CD = 5;
 
-  function addCards(fx, fy, _combo, phraseText, animate = true) {
+  function addCards(fx, fy, phraseText, animate = true) {
     const baseCX = fx + (BOX_W - CARD_W) / 2;
     const baseCY = fy - CARD_H;
-    // Cards rise from inside the drawer (offset by BOX_H down) to final position
+    // Cards rise from inside the drawer
     const riseFrom = BOX_H + CARD_H;
     for (let i = 0; i < N_CARDS; i++) {
       const ox = (N_CARDS - 1 - i) * CARD_CD;
@@ -339,8 +326,7 @@
     }
   }
 
-  function buildDrawer(x, y, ci, ri, phraseText, animate = true) {
-    const combo   = LETTERS[ri] + '·' + LETTERS[ci];
+  function buildDrawer(x, y, phraseText, animate = true) {
     const poly    = mk('polygon', { fill: 'white', stroke: COLOR, 'stroke-width': '1.5' });
     const depthLn = mk('line',    { stroke: COLOR, 'stroke-width': '1.5' });
     const frontRct = mk('rect',   { x, y, width: BOX_W, height: BOX_H, fill: 'white', stroke: COLOR, 'stroke-width': '1.5', style: 'fill: white !important' });
@@ -352,14 +338,15 @@
 
     if (!animate) {
       applyOffset(x, y, D, poly, depthLn, frontRct, frontDot);
-      addCards(x + D, y + D, combo, phraseText, false);
+      addCards(x + D, y + D, phraseText, false);
       return;
     }
 
-    animDrawers.push({ x, y, combo, phraseText, poly, depthLn, frontRct, frontDot, t: 0, cardsAdded: false });
+    animDrawers.push({ x, y, phraseText, poly, depthLn, frontRct, frontDot, t: 0, cardsAdded: false });
     if (!drawerRaf) { prevDrawerTs = 0; drawerRaf = requestAnimationFrame(tickDrawers); }
   }
 
+  // Draws a drawer pulled out by `o` along the diagonal.
   function applyOffset(x, y, o, poly, depthLn, frontRct, frontDot) {
     poly.setAttribute('points', [
       `${x},${y+BOX_H}`, `${x+o},${y+BOX_H+o}`, `${x+BOX_W+o},${y+BOX_H+o}`,
@@ -381,7 +368,7 @@
       applyOffset(d.x, d.y, e * D, d.poly, d.depthLn, d.frontRct, d.frontDot);
       if (d.t >= 1 && !d.cardsAdded) {
         d.cardsAdded = true;
-        addCards(d.x + D, d.y + D, d.combo, d.phraseText);
+        addCards(d.x + D, d.y + D, d.phraseText);
       }
       return d.t < 1;
     });
@@ -398,7 +385,7 @@
     cpCyl.appendChild(mk('path', { d: CYL_PATH }));
     defs.appendChild(cpCyl);
 
-    // Wider clip for letter groups: tube body + full outer-wheel face ellipse
+    // Letters clip to the tube plus the outer wheel face
     const cpLetters = mk('clipPath', { id: 'clipLetters' });
     cpLetters.appendChild(mk('path', { d: CYL_PATH }));
     cpLetters.appendChild(mk('ellipse', { cx: '577', cy: `${CYL.cy}`, rx: '48', ry: '86' }));
@@ -407,7 +394,7 @@
     const barrelGrp = mechG.querySelector(':scope > g');
     barrelGrp?.querySelectorAll('line').forEach(l => (l.style.opacity = '0'));
 
-    // Scroll lines behind wheel bodies (inserted right after barrel group)
+    // Scrolling lines, behind the wheels
     const scrollGrp = mk('g', { 'clip-path': 'url(#clipCyl)' });
     const CYL_H = CYL.b - CYL.t;
     for (let i = 0; i < 12; i++) {
@@ -433,7 +420,7 @@
         g.appendChild(tx);
         wLetEls[wi].push(tx);
       }
-      svg.appendChild(g); // svg root so letters are always above mechG content
+      svg.appendChild(g); // root level, above the mechanism
     }
 
     if (knobGrp) mechG.appendChild(knobGrp);
@@ -458,12 +445,12 @@
     drawerOvl = mk('g', { id: 'dovl' });
     svg.appendChild(drawerOvl);
 
-    // ── Cord interaction (new SVG has polyline + handle path in mechG) ──
+    // Cord: a polyline plus the handle path inside #mechanism
     cordPolyline = mechG.querySelector(':scope > polyline');
     const directPaths = Array.from(mechG.querySelectorAll(':scope > path'));
     const handlePath = directPaths.find((p) => {
       const d = p.getAttribute('d') || '';
-      // Keep this tolerant: users tweak SVG numbers often.
+      // Loose match so small SVG edits don't break detection
       return /v-\s*37(\.\d+)?/i.test(d) || /h-\s*9(\.\d+)?/i.test(d) || /1162(\.\d+)?[, ]/i.test(d);
     }) || directPaths[0] || null;
 
@@ -520,7 +507,6 @@
       measure();
     }
 
-    // Pointer tracking is attached once regardless of handle detection.
     svg.style.touchAction = 'none';
     svg.addEventListener('pointermove',   onCordMove);
     svg.addEventListener('pointerup',     onCordUp);
@@ -529,7 +515,7 @@
 
   export function getSvg() { return svg; }
 
-
+  // Crop the artwork's viewBox to the machine
   const VIEWBOX_TOP = 60;
   const VIEWBOX_BOTTOM_PAD = -100;
   const VIEWBOX_H = ROW0_Y + (N_LET - 1) * ROW_STP + BOX_H + D + VIEWBOX_BOTTOM_PAD - VIEWBOX_TOP;
@@ -538,7 +524,7 @@
     svg = host.querySelector('svg');
     if (!svg) return;
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    // Drawers extend below the cropped viewBox: let them render outside the svg box
+    // Open drawers extend below the cropped viewBox
     svg.style.overflow = 'visible';
     svg.setAttribute('viewBox', `30 ${VIEWBOX_TOP} 1220 ${VIEWBOX_H}`);
     buildOverlays();

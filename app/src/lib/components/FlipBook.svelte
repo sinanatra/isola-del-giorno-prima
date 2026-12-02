@@ -9,8 +9,6 @@
   let ready = $state(false);
   let pageCount = $derived(book.pages.length);
 
-  const showCover = false;
-
   onMount(() => {
     let destroyed = false;
     let observer;
@@ -26,7 +24,7 @@
       img.src = src;
       img.alt = "";
       img.draggable = false;
-      const isLeft = i % 2 === (showCover ? 1 : 0);
+      const isLeft = i % 2 === 0;
       img.className = `block w-full h-full object-contain select-none pointer-events-none ${
         isLeft ? "object-right" : "object-left"
       }`;
@@ -51,7 +49,7 @@
           minHeight: 100,
           maxHeight: 3000,
           usePortrait: false,
-          showCover,
+          showCover: false,
           autoSize: true,
           drawShadow: true,
           maxShadowOpacity: 0.3,
@@ -88,9 +86,8 @@
     };
   });
 
-  let lastVisiblePage = $derived(
-    showCover && currentPage === 0 ? 0 : currentPage + 1,
-  );
+  // Spreads show two pages: currentPage and the one after it.
+  let lastVisiblePage = $derived(currentPage + 1);
 
   function syncBottom() {
     if (!pageFlip) return;

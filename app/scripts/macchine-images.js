@@ -1,4 +1,4 @@
-// assets/macchine/* → static/macchine/*.webp (resized, grayscale).
+// Converts assets/macchine/* to resized grayscale WebP in static/macchine/.
 
 import { mkdir, readdir } from "node:fs/promises";
 import { parse } from "node:path";
@@ -18,4 +18,4 @@ for (const file of files) {
     .webp({ quality: QUALITY })
     .toFile(`${OUT}/${parse(file).name}.webp`);
 }
-console.log(`${files.length} immagini in ${OUT}`);
+console.log(`${files.length} images written to ${OUT}`);

@@ -1,8 +1,8 @@
 <script>
   let { books = [], selectedId = null, onselect } = $props();
 
-  // Tronca il testo a `lines` righe con "…". Serve al posto di line-clamp,
-  // che ignora i float usati per la piramide rovesciata.
+  // Truncates text to `lines` lines with "…". Replaces line-clamp, which
+  // ignores the floats used for the inverted-pyramid shape.
   function clamp(node, { text, lines }) {
     const fits = (max) => node.offsetHeight <= max;
     const fit = () => {

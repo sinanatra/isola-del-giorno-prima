@@ -1,13 +1,20 @@
+# macOS
+.DS_Store
+.AppleDouble
+
+# Editors
+.vscode/
+.idea/
+*.swp
+.claude/settings.local.json
+
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
-.ipynb_checkpoints/
+*.egg-info/
 .venv/
 venv/
-*.egg-info/
-
-# Jupyter
+.ipynb_checkpoints/
 .jupyter/
 
 # Node / SvelteKit
@@ -17,26 +24,15 @@ app/build/
 app/.env
 app/.env.*
 
-media/*
-# macOS
-.DS_Store
-.AppleDouble
-
-# Large data / PDF
+# Source material (not redistributable)
 isola.pdf
-notebooks/raw_mentions.json
+island.txt
+media/
+app/static/font/
 
-# Editor
-.vscode/
-.idea/
-*.swp
-
-notebooks/images/*
-notebooks/media/*
-notebooks/media
+# Notebook inputs and outputs
+notebooks/media/
+notebooks/images/
 notebooks/preview*/
 notebooks/output*/
-notebooks/media copy
-notebooks/media copy/*
-app/static/font/*
-island.txt
+notebooks/raw_mentions.json

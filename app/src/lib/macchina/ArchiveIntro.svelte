@@ -158,7 +158,6 @@
     width: 100%;
     height: 100%;
     position: relative;
-    /* z-index: 100; */
   }
   .cell {
     display: flex;
@@ -194,7 +193,6 @@
     object-fit: contain;
     background: rgb(240, 239, 239);
     padding: 10px;
-    z-index: 1000;
-    mix-blend-mode: multiply; 
+    mix-blend-mode: multiply;
   }
 </style>

@@ -6,11 +6,14 @@ import {
   getGlyph,
   renderCharsIntoGfx,
 } from "./glyphs.js";
-import { CREAM } from "./palette.js";
+import { BACKGROUND } from "./palette.js";
 import { canvasSize, fileSuffix, DEFAULT_FORMAT } from "./format.js";
 
 const TARGET_LONG = 1400;
 
+// p5 sketch for the island map. `ctx` exposes the page's reactive state
+// through getters; each frame diffs it against `prev` to rebuild only what
+// changed.
 export function createSketch(ctx) {
   return (p) => {
     let { W, H } = canvasSize(DEFAULT_FORMAT, TARGET_LONG);
@@ -24,8 +27,6 @@ export function createSketch(ctx) {
       chapterPts = new Map(),
       totalLength = 0;
     let lut = null;
-    let islandCx = 0,
-      islandCy = 0;
     let bgImage = null,
       contoursGfx = null,
       labelsGfx = null,
@@ -86,6 +87,7 @@ export function createSketch(ctx) {
 
     // ── path construction ─────────────────────────────────────────────────
 
+    // Joins the contour lines into one path; each chapter owns a stretch.
     function buildSuperPath() {
       const d = ctx.contoursData;
       const TL = ctx.targetLong ?? TARGET_LONG;
@@ -174,22 +176,11 @@ export function createSketch(ctx) {
       }
 
       lut = createPathLUT(segments, totalLength);
-
-      let sx = 0,
-        sy = 0,
-        n = 0;
-      for (const { pts } of segments)
-        for (const [x, y] of pts) {
-          sx += x;
-          sy += y;
-          n++;
-        }
-      islandCx = n > 0 ? sx / n : W / 2;
-      islandCy = n > 0 ? sy / n : H / 2;
     }
 
     // ── chapter title anchors ─────────────────────────────────────────────
 
+    // Places each chapter title on its flattest stretch of path.
     function buildChapterTitleData() {
       chapterTitlePills = [];
       const titleMap = new Map();
@@ -245,8 +236,7 @@ export function createSketch(ctx) {
         const pillStart = anchorD - halfW;
         const pillEnd = anchorD + halfW;
 
-        // Pre-reverse chars when path goes left so they read correctly L→R on screen.
-        // drawWord will then flip cos/sin per-char to keep glyphs upright.
+        // Reverse leftward titles; drawWord flips each glyph upright
         const goesLeft = lut.point(anchorD).cos < 0;
         const adjustedLayout = goesLeft
           ? {
@@ -272,7 +262,7 @@ export function createSketch(ctx) {
     function buildContoursGfx() {
       try {
         contoursGfx?.remove();
-      } catch (_) {}
+      } catch {}
       contoursGfx = p.createGraphics(W, H);
       contoursGfx.clear();
       contoursGfx.noFill();
@@ -306,7 +296,7 @@ export function createSketch(ctx) {
       labelsGfx = next;
       try {
         old?.remove();
-      } catch (_) {}
+      } catch {}
     }
 
     function buildTitlesGfx() {
@@ -345,7 +335,7 @@ export function createSketch(ctx) {
       titlesGfx = next;
       try {
         old?.remove();
-      } catch (_) {}
+      } catch {}
     }
 
     function buildFilteredBg(contrast, brightness) {
@@ -376,7 +366,7 @@ export function createSketch(ctx) {
         needsRedraw = true;
       };
       const load = (url, onError) => p.loadImage(url, onLoad, onError);
-      // Format variant first (image1_916.jpg), falling back to the plain file.
+      // Format variant first (image1_916.jpg), then the plain file
       load(`/data/image${suffix}${fs}.jpg`, () =>
         fs
           ? load(`/data/image${suffix}.jpg`, () => (bgImage = null))
@@ -386,6 +376,7 @@ export function createSketch(ctx) {
 
     // ── label layout ──────────────────────────────────────────────────────
 
+    // Fits each chapter's filtered labels along its stretch of path.
     function computeChapterLayout() {
       chapterData.clear();
       const {
@@ -508,8 +499,7 @@ export function createSketch(ctx) {
       const glyphShadow = shadowTarget === "letters";
       const effectivePillShadow = pillShadow ?? shadowTarget === "pill";
 
-      // Keep words readable (not upside-down) on stretches where the path
-      // curves back leftward, e.g. the top of the island loop.
+      // Keep words upright where the path runs leftward
       let chars = layout.chars,
         widths = layout.widths;
       let effectiveFlipLeft = flipLeft;
@@ -525,7 +515,7 @@ export function createSketch(ctx) {
         }
       }
 
-      // visibleChunk: how many pixels (from leading edge) of the word are shown
+      // Wrapping words fade in/out by revealing only part of them
       const fadeZone = layout.total * 0.5;
       let visibleChunk = layout.total;
       if (wrap) {
@@ -546,22 +536,22 @@ export function createSketch(ctx) {
           dc.lineCap = "round";
           dc.lineJoin = "round";
           dc.beginPath();
-          let _p = null;
+          let last = null;
           for (let s = 0; s <= pillSteps; s++) {
             const pathPos = posOnPath + (s / pillSteps) * pillLen;
             const pt = lut.point(range.start + pathPos);
             const px = pt.x - pt.sin * perpOffset;
             const py = pt.y + pt.cos * perpOffset;
-            const jump = _p && Math.hypot(px - _p.x, py - _p.y) > 80;
+            const jump = last && Math.hypot(px - last.x, py - last.y) > 80;
             s === 0 || jump ? dc.moveTo(px, py) : dc.lineTo(px, py);
-            _p = { x: px, y: py };
+            last = { x: px, y: py };
           }
           if (effectivePillShadow) {
             dc.strokeStyle = "#ccc";
             dc.lineWidth = fontSize * 0.9 + 2;
             dc.stroke();
           }
-          dc.strokeStyle = CREAM;
+          dc.strokeStyle = BACKGROUND;
           dc.lineWidth = fontSize * 0.9;
           dc.stroke();
         }
@@ -744,7 +734,7 @@ export function createSketch(ctx) {
         animOffset = 0;
       }
       if (animate) {
-        animOffset = (animOffset + ctx.ui.speed) % 1e9; //faster speed
+        animOffset = (animOffset + ctx.ui.speed) % 1e9;
         needsRedraw = true;
         p.frameRate(30);
       } else {
@@ -754,7 +744,7 @@ export function createSketch(ctx) {
       if (!needsRedraw) return;
       needsRedraw = false;
 
-      p.background(CREAM);
+      p.background(BACKGROUND);
 
       if (showImage && bgImage) {
         const contrast = ctx.ui.contrast ?? 1.5;

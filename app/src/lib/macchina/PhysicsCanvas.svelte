@@ -26,6 +26,7 @@
   let raining = true;
   let restMs = 0;
   let bodyCount = 0;
+  let clipTop = 0; // words are hidden above this y (the archive section)
 
   const TARGET_BODIES = 100;
   const OVERFLOW_RESUME = 70;
@@ -38,13 +39,13 @@
   } = config.physics;
   const MAX_DPR = config.maxDpr;
   const GRAVITY = 0.8;
-  const VB = { x: 30, y: 60, w: 1220, h: 790 };
+  const VB = { x: 30, y: 60, w: 1220, h: 790 }; // machine viewBox
   const FONT_SVG_SIZE = 18;
   const WORD_PAD_X = 10;
 
   const WORD_W_MIN = 25;
   const WORD_H_MIN = 22;
-  // On small screens the machine shrinks far below a legible text size
+  // Floor so words stay legible when the machine is small
   const WORD_SCALE_MIN = 0.5;
 
   function vbScale() {
@@ -56,6 +57,7 @@
     return Math.max(vbScale(), WORD_SCALE_MIN);
   }
 
+  // Fewer, larger words when they are scaled up past the machine.
   function bodyBudget() {
     const k = (vbScale() / wordScale()) ** 2;
     return {
@@ -64,6 +66,7 @@
     };
   }
 
+  // Funnel outline in viewBox units: top-left, neck-left, neck-right, top-right
   const FUNNEL = [
     { x: 78.54, y: 65.49 },
     { x: 178.54, y: 366.59 },
@@ -76,6 +79,7 @@
     return frameRect;
   }
 
+  // Syncs the machine rect and clip line; returns true if a redraw is due.
   export function setFrame(rect, top) {
     const y = Math.max(0, top || 0);
     const f = frameRect;
@@ -117,7 +121,7 @@
     return tl && tr ? { tl, tr } : null;
   }
 
-  // ── wall helpers ────────────────────────────────────────────────
+  // ── Walls ───────────────────────────────────────────────────────
   function makeWallSeg(x1, y1, x2, y2) {
     const cx = (x1 + x2) / 2,
       cy = (y1 + y2) / 2;
@@ -158,6 +162,7 @@
     }
   }
 
+  // Moves loose words along with the funnel when the page scrolls.
   function scrollAllBodies() {
     const top = svgToCanvas(FUNNEL[0].x, FUNNEL[0].y);
     if (!top) return;
@@ -179,7 +184,7 @@
     funnelWalls = [];
     funnelFloor = null;
     drainOpen = false;
-    lastFunnelTopY = null; // don't scroll-shift bodies off a resize-caused jump
+    lastFunnelTopY = null; // a resize is not a scroll
     frameRect = null;
     frameChanged = true;
     needsDraw = true;
@@ -191,10 +196,10 @@
       funnelWalls.push(makeWallSeg(p1.x, p1.y, p2.x, p2.y));
     }
     Matter.Composite.add(world, funnelWalls);
-    _buildFloor();
+    buildFloor();
   }
 
-  function _buildFloor() {
+  function buildFloor() {
     const p1 = svgToCanvas(FUNNEL[1].x, FUNNEL[1].y);
     const p2 = svgToCanvas(FUNNEL[2].x, FUNNEL[2].y);
     if (!p1 || !p2) return;
@@ -206,8 +211,6 @@
     svgEl = el;
     rebuildFunnel();
   }
-
-  let clipTop = 0;
 
   export function setRain(on) {
     raining = on;
@@ -221,9 +224,8 @@
   const oggettoFor = (p) =>
     (lang === "en" && p?.oggetto_en) || p?.oggetto || "·";
 
-  // Relabels tiles already on screen: each tile keeps its phrase and word
-  // index, so it takes the same word of the new label (resizing its box);
-  // tiles with no counterpart (new label has fewer words) are dropped.
+  // Relabels the words on screen in the new language; words with no
+  // counterpart in the translation are dropped.
   export function setLang(l) {
     if (l === lang) return;
     lang = l;
@@ -245,9 +247,7 @@
     needsDraw = true;
   }
 
-  // Box width follows the actual rendered text width (same font the word is
-  // drawn with) instead of a random size unrelated to how long the word is —
-  // short words get a short box, long words get a wide one.
+  // Box width fits the rendered text.
   function wordWidth(txt, s) {
     if (!ctx) return WORD_W_MIN * s;
     ctx.font = `${FONT_SVG_SIZE * s}px Rubik, sans-serif`;
@@ -266,10 +266,7 @@
     );
   }
 
-  // Multi-word phrases become one physical tile per word — falling side by
-  // side, possibly separating — rather than a single wide box or a box with
-  // wrapped lines. Keeps every tile in the same size range and reuses the
-  // same spawn/clearance logic regardless of how many words came in.
+  // Each word of a label falls as its own tile.
   function splitWords(txt) {
     return String(txt).trim().split(/\s+/).filter(Boolean);
   }
@@ -281,12 +278,12 @@
     const cx = tl.x + 8 + Math.random() * (tr.x - tl.x - 16);
     const cy = clipTop;
     if (!spawnIsClear(cx, cy, w, h)) return;
-    const body = _addBody(cx, cy, w, h, txt, (Math.random() - 0.5) * 1.2, 0.5);
+    const body = addBody(cx, cy, w, h, txt, (Math.random() - 0.5) * 1.2, 0.5);
     body._phrase = phrase;
     body._idx = idx;
   }
 
-  function _spawnOne() {
+  function spawnRandom() {
     if (!engine || !canvas || !phrasePool.length) return;
     spawn(phrasePool[Math.floor(Math.random() * phrasePool.length)]);
   }
@@ -301,7 +298,7 @@
     );
   }
 
-  function _addBody(cx, cy, w, h, txt, vx, vy) {
+  function addBody(cx, cy, w, h, txt, vx, vy) {
     const body = Matter.Bodies.rectangle(cx, cy, w, h, {
       restitution: 0,
       friction: 0.85,
@@ -309,8 +306,7 @@
       frictionAir: 0.04,
       density: 0.002,
       sleepThreshold: 20,
-      // Rounded corners keep tiles from interlocking into a stable arch
-      // across the narrowing funnel throat.
+      // Rounded corners keep tiles from arching across the funnel neck
       chamfer: { radius: Math.min(w, h) * 0.25, qualityMax: 2 },
     });
     body._w = w;
@@ -323,6 +319,7 @@
     return body;
   }
 
+  // Nudges words that stay stuck above the open neck.
   function antiJam(dt, neckY) {
     for (const b of Matter.Composite.allBodies(world)) {
       if (b.isStatic || b._w == null) continue;
@@ -349,6 +346,7 @@
     }
   }
 
+  // Removes drained or fallen words; returns body counts.
   function sweep(neckY, resting) {
     let count = 0;
     let awake = 0;
@@ -375,8 +373,8 @@
     }
   }
 
-  // omega is the valve: open when spinning, closed when stopped.
-  // Returns false once nothing moves, so the page can stop its loop.
+  // omega opens the funnel while the machine spins.
+  // Returns false once nothing moves, so the page can idle.
   export function tick(dt, omega) {
     if (!engine || !ctx) return true;
 
@@ -401,13 +399,12 @@
         Matter.Composite.remove(world, funnelFloor);
         funnelFloor = null;
       }
-      // Wake all sleeping bodies so they respond to the floor removal
       for (const b of Matter.Composite.allBodies(world)) {
         if (!b.isStatic) Matter.Sleeping.set(b, false);
       }
       drainOpen = true;
     } else if (!wantOpen && drainOpen) {
-      _buildFloor();
+      buildFloor();
       drainOpen = false;
     }
 
@@ -419,7 +416,7 @@
       if (spawnTimer <= 0) {
         if (!overflowDrain && count < target) {
           const need = Math.min(target - count, 2);
-          for (let i = 0; i < need; i++) _spawnOne();
+          for (let i = 0; i < need; i++) spawnRandom();
         }
         spawnTimer = 0.22 + Math.random() * 0.15;
       }
@@ -460,8 +457,7 @@
     return raining || drainOpen || awake > 0 || drew;
   }
 
-  // Tile width already fits the text (wordWidth), so no per-tile clip is
-  // needed; state is set once and each tile only swaps the transform.
+  // Shared canvas state is set once; each tile only swaps the transform.
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);

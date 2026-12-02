@@ -74,13 +74,10 @@
     if (cat === 'all') return 'tutte';
     return cat.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' – ');
   }
-
-
 </script>
 
 <div class="text-[11px] fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-b border-gray-200 z-10 px-3">
-
-  <!-- top bar — always visible -->
+  <!-- Top bar, always visible -->
   <div class="flex items-center gap-2 py-1.5">
     <button
       class="text-base border border-gray-300 bg-transparent w-7 h-6 flex items-center justify-center cursor-pointer leading-none"
@@ -117,7 +114,6 @@
     <select class={sel} bind:value={ui.category}>
       {#each categories as cat}<option value={cat}>{fmtCat(cat)}</option>{/each}
     </select>
-    <span class="text-gray-300">·</span>
 
     <div class={sep}></div>
 
@@ -138,7 +134,7 @@
 
     <div class={sep}></div>
 
-    <button class={btnRed(recording)} onclick={startRecording} disabled={recording && recPhase.startsWith('elaborazione')}>
+    <button class={btnRed(recording)} onclick={startRecording}>
       {recording ? 'stop' : 'rec'}
     </button>
     {#if !recording}
@@ -159,8 +155,7 @@
   </div>
 
   {#if menuOpen}
-
-    <!-- filtri -->
+    <!-- Filters -->
     <div class={row}>
       <span class={sec}>filtri</span>
 
@@ -176,7 +171,7 @@
       <span class="ml-auto text-gray-300">{itemCount}</span>
     </div>
 
-    <!-- testo + animazione -->
+    <!-- Text and animation -->
     <div class={row}>
       <span class={sec}>testo</span>
 
@@ -223,7 +218,7 @@
       {/if}
     </div>
 
-    <!-- layer + immagine -->
+    <!-- Layers -->
     <div class={row}>
       <span class={sec}>layer</span>
 
@@ -244,20 +239,9 @@
         off {ui.titlePerp}
         <input type="range" class={rng} min="-10" max="50" step="1" bind:value={ui.titlePerp} />
       </label>
-
-      <div class={sep}></div>
-
-      <label class={lbl}>
-        ×{(ui.contrast ?? 1.5).toFixed(1)}
-        <input type="range" class={rng} min="0.5" max="4" step="0.1" bind:value={ui.contrast} />
-      </label>
-
-      <label class={lbl}>
-        ☀{(ui.brightness ?? 1.0).toFixed(1)}
-        <input type="range" class={rng} min="0.3" max="2" step="0.1" bind:value={ui.brightness} />
-      </label>
     </div>
 
+    <!-- Automation -->
     {#if automationPresets.length}
     <div class={row}>
       <span class={sec}>auto</span>
@@ -289,7 +273,7 @@
     </div>
     {/if}
 
-    <!-- play — solo in modalità testo -->
+    <!-- Quote playback (text view only) -->
     {#if citazioniOpen}
     <div class={row}>
       <span class={sec}>play</span>
@@ -337,7 +321,7 @@
     </div>
     {/if}
 
-    <!-- lista -->
+    <!-- Word list (list view only) -->
     {#if listaOpen}
     <div class={row}>
       <span class={sec}>lista</span>
@@ -376,7 +360,6 @@
       {/if}
     </div>
     {/if}
-
   {/if}
 </div>
 

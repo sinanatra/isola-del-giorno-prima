@@ -1,9 +1,11 @@
+// Fetches the page scans of an Are.na channel into static/arena.json.
+// npm run arena -- <channel-slug>  (or ARENA_CHANNEL / ARENA_TOKEN in .env)
 
 import { readFile, writeFile } from "node:fs/promises";
 
 const slug = process.argv[2] ?? process.env.ARENA_CHANNEL;
 if (!slug) {
-  console.error("Imposta ARENA_CHANNEL in .env o usa: npm run arena -- <slug-canale>");
+  console.error("Set ARENA_CHANNEL in .env or run: npm run arena -- <channel-slug>");
   process.exit(1);
 }
 
@@ -17,7 +19,7 @@ async function fetchBlocks() {
     const url = `https://api.are.na/v3/channels/${slug}/contents?per=100&page=${page}`;
     const res = await fetch(url, { headers });
     if (res.status === 401 || res.status === 403) {
-      console.error("Accesso negato: controlla ARENA_TOKEN in .env");
+      console.error("Access denied: check ARENA_TOKEN in .env");
       process.exit(1);
     }
     if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${url}`);
@@ -54,8 +56,6 @@ await writeFile(
 const missing = books.flatMap((b) =>
   b.pages.map(pageNumber).filter((n) => !images[n]).map((n) => `${b.id}/${n}`),
 );
-console.log(`${Object.keys(images).length} from ${slug}`);
-if (missing.length)
-  console.log(`${missing.join(", ")}`);
-if (unknown.length)
-  console.log(`${unknown.join(", ")}`);
+console.log(`${Object.keys(images).length} images from ${slug}`);
+if (missing.length) console.log(`Missing: ${missing.join(", ")}`);
+if (unknown.length) console.log(`Unmatched blocks: ${unknown.join(", ")}`);

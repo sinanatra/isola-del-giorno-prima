@@ -12,7 +12,7 @@
       fetch("/books.json").then((r) => r.json()),
       fetch("/arena.json").then((r) => r.json()),
     ]);
-    // fetch are.na
+    // Resolve each page to its Are.na image; drop books with no images.
     books = data.books
       .map((book) => {
         const images = book.pages

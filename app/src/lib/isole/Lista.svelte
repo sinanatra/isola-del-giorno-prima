@@ -11,8 +11,7 @@
     words = '',
     fontSize = $bindable(182),
     speed = $bindable(1),
-    // lineHeight: gap between entries; wrapLineHeight: gap between the
-    // wrapped lines of a single entry. Both are multiples of the font size.
+    // Multiples of the font size: between entries / within a wrapped entry
     lineHeight = $bindable(1.15),
     wrapLineHeight = $bindable(0.7),
     backgroundAlpha = 0,
@@ -24,8 +23,7 @@
     onregister = null,
   } = $props();
 
-  // fontSize is set for the 3:4 canvas (1050 wide); narrower formats scale
-  // it down so words fit the same way.
+  // fontSize is set for the 3:4 canvas; narrower formats scale it down
   let fs = $derived(fontSize * Math.min(1, W / 1050));
 
   let offset = 0;
@@ -132,10 +130,7 @@
     }, container);
 
     onregister?.({
-      // Recording-only controls: pause the sketch's own real-time loop and
-      // drive it one frame at a time from the parent instead. offset already
-      // advances by a fixed amount per draw() call, so this alone keeps the
-      // scroll in lockstep with captured video frames.
+      // Used while recording: the parent draws one frame at a time
       pause: () => pInst?.noLoop(),
       resume: () => pInst?.loop(),
       advance: () => pInst?.redraw(),

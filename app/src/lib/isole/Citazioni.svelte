@@ -20,20 +20,18 @@
     onregister = null,
     verticalAlign = 'top',
     align = 'left',
-    padding = null,
     color = '#000000',
     colorEn = BLUE,
   } = $props();
 
-  // fontSize is set for the 3:4 canvas (1050 wide); narrower formats scale
-  // it down so lines break at the same words.
+  // fontSize is set for the 3:4 canvas; narrower formats scale it down
   let fs = $derived(fontSize * Math.min(1, W / 1050));
 
   // { text, x, y, w, lang }
   let words = [];
   let revealed = 0;
-  let drawnCount = 0; 
-  let wordsLayer = null; 
+  let drawnCount = 0;
+  let wordsLayer = null; // words are drawn once, incrementally
   let framesDrawn = 0;
   let needsRelayout = true;
   let externallyDriven = false;
@@ -45,9 +43,7 @@
     return String(s).replace(/\\n/g, '\n').replace(/\r\n?/g, '\n');
   }
 
-  // Returns an ordered list of { text, lang } blocks to lay out, each
-  // separated visually by a blank line. Explicit text/textEn props take
-  // priority; otherwise falls back to the it/en pair for the category.
+  // { text, lang } blocks: the text/textEn props, else the category quote
   function getBlocks() {
     if (text && String(text).trim()) {
       const blocks = [{ text: normalize(text), lang: 'it' }];
@@ -69,10 +65,10 @@
     p.textFont('Freight');
     p.textSize(fs);
 
-    // reliable space: measure difference with middle space
+    // Space width, measured between glyphs (a lone space can measure 0)
     const spaceW = p.textWidth('x x') - p.textWidth('xx');
     const lineH = fs * lineHeight;
-    const pad = padding ?? Math.max(40, fs * 0.45);
+    const pad = Math.max(40, fs * 0.45);
     const contentW = W - pad * 2;
 
     words = [];
@@ -172,7 +168,7 @@
   }
 
   $effect(() => {
-    void category; void text; void textEn; void fontSize; void lineHeight; void verticalAlign; void align; void padding;
+    void category; void text; void textEn; void fontSize; void lineHeight; void verticalAlign; void align;
     needsRelayout = true;
     if (!externallyDriven) pInst?.loop();
   });

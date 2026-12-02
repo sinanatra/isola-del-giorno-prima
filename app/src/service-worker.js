@@ -4,7 +4,7 @@
 import { build, files, prerendered, version } from "$service-worker";
 
 const CACHE = `isola-${version}`;
-// Are.na images (/sfoglia) are cached as they are viewed and kept across deploys
+// Are.na images (/sfoglia) are cached on view and kept across deploys.
 const REMOTE_CACHE = "isola-arena";
 const REMOTE_HOSTS = ["images.are.na", "d2w9rnfcy7mm78.cloudfront.net"];
 const NAV_TIMEOUT_MS = 3000;
@@ -38,8 +38,7 @@ async function warm() {
     for (let url; (url = queue.shift()); ) {
       try {
         if (!(await cache.match(url))) await cache.add(url);
-      } catch {
-      }
+      } catch {}
     }
   };
   await Promise.all(Array.from({ length: WARM_CONCURRENCY }, worker));

@@ -4,6 +4,7 @@
   import { debugStats } from "$lib/debugStats.js";
   import { idleFor } from "$lib/activity.js";
 
+  // Live stats for ?debug=1, refreshed twice a second.
   const PERIOD_MS = 500;
   let rows = $state([]);
 
@@ -13,10 +14,10 @@
     let sw = "—";
     const readSw = () =>
       (sw = !("serviceWorker" in navigator)
-        ? "non supportato"
+        ? "unsupported"
         : navigator.serviceWorker.controller
-          ? "attivo"
-          : "assente");
+          ? "active"
+          : "none");
     readSw();
 
     const id = setInterval(() => {
@@ -27,24 +28,24 @@
       const mem = performance.memory;
       readSw();
       rows = [
-        ["stato", cur.state],
+        ["state", cur.state],
         ["fps loop", rate("frames")],
-        ["fps corda", rate("idleFrames")],
-        ["ridisegni/s", rate("draws")],
-        ["passi fisica/s", rate("steps")],
-        ["corpi", cur.bodies],
-        ["corpi svegli", cur.awake],
-        ["pioggia", cur.raining ? "sì" : "no"],
-        ["macchina", cur.machine],
+        ["fps sway", rate("idleFrames")],
+        ["draws/s", rate("draws")],
+        ["physics steps/s", rate("steps")],
+        ["bodies", cur.bodies],
+        ["awake bodies", cur.awake],
+        ["rain", cur.raining ? "on" : "off"],
+        ["machine", cur.machine],
         ["dpr canvas", `${cur.dpr} (max ${config.maxDpr})`],
-        ["ultimo input", `${Math.round(idleFor() / 1000)} s fa`],
+        ["last input", `${Math.round(idleFor() / 1000)} s ago`],
         [
           "heap",
           mem
             ? `${(mem.usedJSHeapSize / 1048576).toFixed(1)} / ${(mem.totalJSHeapSize / 1048576).toFixed(1)} MB`
-            : "n/d",
+            : "n/a",
         ],
-        ["rete", navigator.onLine ? "online" : "offline"],
+        ["network", navigator.onLine ? "online" : "offline"],
         ["service worker", sw],
       ];
       prev = cur;

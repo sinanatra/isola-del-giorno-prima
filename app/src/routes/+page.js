@@ -1,6 +1,7 @@
 export const ssr = false;
 export const prerender = false;
 
+// Only phrases with at least one strong category make it into the machine.
 export async function load({ fetch }) {
   const [svgR, jsonR] = await Promise.allSettled([
     fetch("/macchina-01.svg").then((r) => r.text()),
@@ -12,7 +13,6 @@ export async function load({ fetch }) {
       jsonR.status === "fulfilled"
         ? (jsonR.value.frasi ?? []).filter(
             (p) =>
-              // min filter categories
               !p.categorie || Math.max(...Object.values(p.categorie)) >= 0.4,
           )
         : [],

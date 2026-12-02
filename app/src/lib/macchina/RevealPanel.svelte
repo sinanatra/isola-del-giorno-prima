@@ -7,10 +7,12 @@
 
   const stripCitation = (text) => text.replace(/^\d+\.\s+\S+\s+/, "");
 
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   function highlightSegments(text, word) {
     if (!text || !word) return [{ text, hl: false }];
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // Solo parole intere: niente lettere prima/dopo (\b non gestisce le accentate)
+    const escaped = escapeRe(word);
+    // Whole words only (\b does not handle accented letters)
     return text
       .split(new RegExp(`(?<![\\p{L}\\p{N}])(${escaped})(?![\\p{L}\\p{N}])`, "giu"))
       .filter((part) => part !== "")
@@ -20,8 +22,6 @@
       }));
   }
 
-  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
   function segmentsFor(text, pattern) {
     const whole = new RegExp(`^(?:${pattern})$`, "i");
     return text
@@ -30,6 +30,8 @@
       .map((part) => ({ text: part, hl: whole.test(part) }));
   }
 
+  // Highlights the first translated term found in the text, falling back
+  // to a loose stem match.
   function highlightAny(text, candidates) {
     if (!text) return [{ text, hl: false }];
     const terms = [
