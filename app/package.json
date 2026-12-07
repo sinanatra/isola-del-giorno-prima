@@ -10,7 +10,7 @@
     "arena": "node --env-file-if-exists=.env scripts/arena.js",
     "translations": "node scripts/translations.js",
     "macchine": "node scripts/macchine-images.js",
-    "deploy": "gh-pages -d build --dotfiles --cname isola.giacomo.website"
+    "deploy": "gh-pages -d build --dotfiles --cname isoladelgiornoprima.com"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.0",
