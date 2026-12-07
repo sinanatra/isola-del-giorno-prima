@@ -721,6 +721,10 @@
   });
 </script>
 
+<svelte:head>
+  <title>Isole — L'Isola del Giorno Prima</title>
+</svelte:head>
+
 <Controls
   bind:ui
   {format}

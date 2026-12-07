@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-  <title>Sfoglia libri</title>
+  <title>Sfoglia — L'Isola del Giorno Prima</title>
 </svelte:head>
 
 <div class="w-full h-dvh overflow-hidden flex flex-col gap-4 p-4 bg-[#f5f5f5]">
