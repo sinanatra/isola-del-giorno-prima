@@ -49,5 +49,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npx gh-pages -d build --dotfiles --cname isola.giacomo.website \
+          npx gh-pages -d build --dotfiles --cname isoladelgiornoprima.com \
             -r https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git

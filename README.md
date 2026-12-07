@@ -7,7 +7,7 @@
 # L'Isola del Giorno Prima
 
 Interactive installation built around Umberto Eco's *L'isola del giorno prima* (1994).
-Live at [isola.giacomo.website](https://isola.giacomo.website).
+Live at [isoladelgiornoprima.com](https://isoladelgiornoprima.com).
 
 ## Pages
 
