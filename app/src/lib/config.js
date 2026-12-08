@@ -8,7 +8,7 @@ const BASE = {
 
   physics: {
     fixedStep: 1 / 60,
-    maxStepsPerFrame: 2,
+    maxStepsPerFrame: 3,
     positionIterations: 6,
     velocityIterations: 4,
     stuckSeconds: 0.6,

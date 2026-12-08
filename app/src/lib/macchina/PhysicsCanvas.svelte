@@ -38,7 +38,7 @@
     settleMs: SETTLE_MS,
   } = config.physics;
   const MAX_DPR = config.maxDpr;
-  const GRAVITY = 0.8;
+  const GRAVITY = 1.0;
   const VB = { x: 30, y: 60, w: 1220, h: 790 }; // machine viewBox
   const FONT_SVG_SIZE = 18;
   const WORD_PAD_X = 10;
@@ -278,7 +278,7 @@
     const cx = tl.x + 8 + Math.random() * (tr.x - tl.x - 16);
     const cy = clipTop;
     if (!spawnIsClear(cx, cy, w, h)) return;
-    const body = addBody(cx, cy, w, h, txt, (Math.random() - 0.5) * 1.2, 0.5);
+    const body = addBody(cx, cy, w, h, txt, (Math.random() - 0.5) * 1.2, 1.5);
     body._phrase = phrase;
     body._idx = idx;
   }
@@ -303,7 +303,7 @@
       restitution: 0,
       friction: 0.85,
       frictionStatic: 0.6,
-      frictionAir: 0.04,
+      frictionAir: 0.025,
       density: 0.002,
       sleepThreshold: 20,
       // Rounded corners keep tiles from arching across the funnel neck
@@ -429,7 +429,8 @@
       stepAcc -= FIXED_STEP;
       steps++;
     }
-    if (steps === MAX_STEPS_PER_FRAME) stepAcc = 0;
+    // Keep a slow frame's leftover time (capped) so the rain does not slow down
+    if (steps === MAX_STEPS_PER_FRAME) stepAcc = Math.min(stepAcc, FIXED_STEP);
 
     const resting = !raining && !drainOpen;
     restMs = resting ? restMs + dt * 1000 : 0;

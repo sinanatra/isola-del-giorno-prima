@@ -384,7 +384,8 @@
     stepSnapping(ts);
     stepSpin(dt);
 
-    if (layoutDirty || ts - lastMeasure > RECHECK_MS) measureLayout(ts);
+    if (layoutDirty || scrolling() || ts - lastMeasure > RECHECK_MS)
+      measureLayout(ts);
 
     machineRef?.update({
       knobAng,
@@ -410,8 +411,11 @@
     }
   }
 
+  let lastScrollTs = 0;
+  const scrolling = () => performance.now() - lastScrollTs < 250;
+
   function scheduleActive() {
-    if (machineBusy() || ACTIVE_FPS >= 60) {
+    if (machineBusy() || scrolling() || ACTIVE_FPS >= 60) {
       rafId = requestAnimationFrame(loop);
       return;
     }
@@ -471,6 +475,12 @@
 
     function onScroll() {
       panelHidden = true;
+      lastScrollTs = performance.now();
+      if (activeTimer) {
+        clearTimeout(activeTimer);
+        activeTimer = 0;
+        if (!rafId) rafId = requestAnimationFrame(loop);
+      }
       invalidateLayout();
     }
     window.addEventListener("scroll", onScroll, { passive: true });
