@@ -1,5 +1,5 @@
 // Canvas aspect ratios (width / height). The height stays fixed.
-export const FORMATS = {
+const FORMATS = {
   "3:4": 3 / 4,
   "9:16": 9 / 16,
 };

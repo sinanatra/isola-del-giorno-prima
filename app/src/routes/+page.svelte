@@ -6,13 +6,13 @@
   import ArchiveIntro from "$lib/macchina/ArchiveIntro.svelte";
   import CordHint from "$lib/macchina/CordHint.svelte";
   import { i18n, toggleLang, t } from "$lib/macchina/i18n.svelte.js";
-  import { LETTERS, FALLBACK, N_LET } from "$lib/macchina/constants.js";
+  import { LETTERS, N_LET } from "$lib/macchina/constants.js";
   import { config } from "$lib/config.js";
   import { onActivity, idleFor } from "$lib/activity.js";
   import { debugStats } from "$lib/debugStats.js";
 
   let { data } = $props();
-  const phrases = data.phrases?.length ? data.phrases : FALLBACK;
+  const phrases = data.phrases;
 
   const usedOggetti = new Set();
 

@@ -2,7 +2,6 @@
 // npm run translations [-- --all]  (--all regenerates everything)
 
 import { readFile, writeFile } from "node:fs/promises";
-import { FALLBACK } from "../src/lib/macchina/constants.js";
 
 const OUT = "src/lib/macchina/translations.json";
 const ENDPOINT = "https://translate.googleapis.com/translate_a/single";
@@ -28,7 +27,7 @@ async function google(q, withAlternatives) {
 const isola = JSON.parse(await readFile("static/isola.json", "utf-8"));
 const shown = (p) =>
   !p.categorie || Math.max(...Object.values(p.categorie)) >= 0.4;
-const phrases = [...(isola.frasi ?? []).filter(shown), ...FALLBACK];
+const phrases = (isola.frasi ?? []).filter(shown);
 
 let out = { texts: {}, terms: {} };
 if (!all) {
