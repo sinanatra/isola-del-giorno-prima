@@ -1,5 +1,3 @@
-// Last user input, shared by the machine loop and the kiosk watchdog.
-
 const EVENTS = ["pointerdown", "pointermove", "wheel", "keydown", "touchstart", "scroll"];
 
 let lastInput = typeof performance !== "undefined" ? performance.now() : 0;

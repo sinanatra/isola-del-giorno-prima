@@ -121,7 +121,6 @@
     return tl && tr ? { tl, tr } : null;
   }
 
-  // ── Walls ───────────────────────────────────────────────────────
   function makeWallSeg(x1, y1, x2, y2) {
     const cx = (x1 + x2) / 2,
       cy = (y1 + y2) / 2;
@@ -247,7 +246,6 @@
     needsDraw = true;
   }
 
-  // Box width fits the rendered text.
   function wordWidth(txt, s) {
     if (!ctx) return WORD_W_MIN * s;
     ctx.font = `${FONT_SVG_SIZE * s}px Rubik, sans-serif`;
@@ -266,7 +264,6 @@
     );
   }
 
-  // Each word of a label falls as its own tile.
   function splitWords(txt) {
     return String(txt).trim().split(/\s+/).filter(Boolean);
   }
@@ -319,7 +316,6 @@
     return body;
   }
 
-  // Nudges words that stay stuck above the open neck.
   function antiJam(dt, neckY) {
     for (const b of Matter.Composite.allBodies(world)) {
       if (b.isStatic || b._w == null) continue;
@@ -346,7 +342,6 @@
     }
   }
 
-  // Removes drained or fallen words; returns body counts.
   function sweep(neckY, resting) {
     let count = 0;
     let awake = 0;

@@ -35,11 +35,10 @@
   const CORD_GUIDE = { x: CORD_REST_END.x, y: PVT.y };
   const CORD_REST_LEN = CORD_REST_END.y - CORD_GUIDE.y;
   const CORD_REST_ANGLE = Math.PI / 2; // straight down from the guide
-  const CORD_MAX_SWING = Math.PI / 3; // ±60° either side of straight down
+  const CORD_MAX_SWING = Math.PI / 3;
   const CORD_BOUNDS = { xMin: 30, xMax: 1250, yMin: 60, yMax: 1010 };
   const CORD_HANDLE_MARGIN = 40;
 
-  // Longest pull at this angle that keeps the handle inside CORD_BOUNDS.
   function maxPullForAngle(angle) {
     const cosA = Math.cos(angle), sinA = Math.sin(angle);
     let maxR = Infinity;
@@ -89,7 +88,6 @@
 
   const svgVelToPx = v => v * (svgBox?.width ?? 800) / 1220;
 
-  // ── Cord ─────────────────────────────────────────────────────────
   function updateCord(shakeX = 0) {
     const { x: hx, y: hy } = cordHandlePos();
     const pts = `${hx + shakeX} ${hy} ${CORD_GUIDE.x} ${CORD_GUIDE.y} ${PVT.x} ${PVT.y}`;
@@ -194,7 +192,6 @@
     if (ready && !cordDragging) updateCord(idleShakeX(performance.now()));
   }
 
-  // ── Per-frame update, driven by the page loop ───────────────────
   let lastKnob = NaN, lastScroll = NaN;
   const lastWheel = [NaN, NaN, NaN];
   const lastSlot = [null, null, null];
@@ -252,7 +249,6 @@
     });
   }
 
-  // ── Drawer triad ─────────────────────────────────────────────────
   function highlightBoxes(pairs) {
     boxCircles.forEach(c => (c.style.fill = ''));
     for (const [row, col] of pairs) {
@@ -290,7 +286,6 @@
   function addCards(fx, fy, phraseText, animate = true) {
     const baseCX = fx + (BOX_W - CARD_W) / 2;
     const baseCY = fy - CARD_H;
-    // Cards rise from inside the drawer
     const riseFrom = BOX_H + CARD_H;
     for (let i = 0; i < N_CARDS; i++) {
       const ox = (N_CARDS - 1 - i) * CARD_CD;
@@ -394,7 +389,6 @@
     const barrelGrp = mechG.querySelector(':scope > g');
     barrelGrp?.querySelectorAll('line').forEach(l => (l.style.opacity = '0'));
 
-    // Scrolling lines, behind the wheels
     const scrollGrp = mk('g', { 'clip-path': 'url(#clipCyl)' });
     const CYL_H = CYL.b - CYL.t;
     for (let i = 0; i < 12; i++) {

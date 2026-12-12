@@ -4,7 +4,6 @@
   import { debugStats } from "$lib/debugStats.js";
   import { idleFor } from "$lib/activity.js";
 
-  // Live stats for ?debug=1, refreshed twice a second.
   const PERIOD_MS = 500;
   let rows = $state([]);
 

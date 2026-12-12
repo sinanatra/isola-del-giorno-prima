@@ -1,6 +1,4 @@
 /// <reference types="@sveltejs/kit" />
-// Offline support: precache the app, cache-first for assets,
-// network-first with a cache fallback for pages.
 import { build, files, prerendered, version } from "$service-worker";
 
 const CACHE = `isola-${version}`;

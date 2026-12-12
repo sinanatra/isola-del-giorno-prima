@@ -63,8 +63,6 @@ export function createSketch(ctx) {
       needsRedraw = true,
       animOffset = 0;
 
-    // ── lifecycle ─────────────────────────────────────────────────────────
-
     p.preload = () => {
       bgImage = p.loadImage(
         "/data/image.jpg",
@@ -84,8 +82,6 @@ export function createSketch(ctx) {
       buildChapterTitleData();
       buildContoursGfx();
     };
-
-    // ── path construction ─────────────────────────────────────────────────
 
     // Joins the contour lines into one path; each chapter owns a stretch.
     function buildSuperPath() {
@@ -178,9 +174,6 @@ export function createSketch(ctx) {
       lut = createPathLUT(segments, totalLength);
     }
 
-    // ── chapter title anchors ─────────────────────────────────────────────
-
-    // Places each chapter title on its flattest stretch of path.
     function buildChapterTitleData() {
       chapterTitlePills = [];
       const titleMap = new Map();
@@ -256,8 +249,6 @@ export function createSketch(ctx) {
         });
       }
     }
-
-    // ── graphics buffers ──────────────────────────────────────────────────
 
     function buildContoursGfx() {
       try {
@@ -374,9 +365,6 @@ export function createSketch(ctx) {
       );
     }
 
-    // ── label layout ──────────────────────────────────────────────────────
-
-    // Fits each chapter's filtered labels along its stretch of path.
     function computeChapterLayout() {
       chapterData.clear();
       const {
@@ -470,8 +458,6 @@ export function createSketch(ctx) {
         chapterData.set(chapter, { chars, layouts: allLayouts, words });
       }
     }
-
-    // ── word rendering ────────────────────────────────────────────────────
 
     function drawWord(
       dc,
@@ -586,8 +572,6 @@ export function createSketch(ctx) {
         off += widths[ci];
       }
     }
-
-    // ── draw loop ─────────────────────────────────────────────────────────
 
     p.draw = () => {
       try {

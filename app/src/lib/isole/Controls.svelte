@@ -77,7 +77,6 @@
 </script>
 
 <div class="text-[11px] fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-b border-gray-200 z-10 px-3">
-  <!-- Top bar, always visible -->
   <div class="flex items-center gap-2 py-1.5">
     <button
       class="text-base border border-gray-300 bg-transparent w-7 h-6 flex items-center justify-center cursor-pointer leading-none"
@@ -155,7 +154,6 @@
   </div>
 
   {#if menuOpen}
-    <!-- Filters -->
     <div class={row}>
       <span class={sec}>filtri</span>
 
@@ -171,7 +169,6 @@
       <span class="ml-auto text-gray-300">{itemCount}</span>
     </div>
 
-    <!-- Text and animation -->
     <div class={row}>
       <span class={sec}>testo</span>
 
@@ -218,7 +215,6 @@
       {/if}
     </div>
 
-    <!-- Layers -->
     <div class={row}>
       <span class={sec}>layer</span>
 
@@ -241,7 +237,6 @@
       </label>
     </div>
 
-    <!-- Automation -->
     {#if automationPresets.length}
     <div class={row}>
       <span class={sec}>auto</span>
@@ -273,7 +268,6 @@
     </div>
     {/if}
 
-    <!-- Quote playback (text view only) -->
     {#if citazioniOpen}
     <div class={row}>
       <span class={sec}>play</span>
@@ -321,7 +315,6 @@
     </div>
     {/if}
 
-    <!-- Word list (list view only) -->
     {#if listaOpen}
     <div class={row}>
       <span class={sec}>lista</span>

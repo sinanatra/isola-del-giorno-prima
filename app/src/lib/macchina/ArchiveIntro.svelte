@@ -113,7 +113,6 @@
 </script>
 
 <section>
-  <!-- Letter grid -->
   <div class="letters-grid" style="--cols:{COLS}; --rows:{ROWS}">
     {#each letters as letter}
       <div class="cell">
@@ -122,7 +121,6 @@
     {/each}
   </div>
 
-  <!-- Image mosaic overlay -->
   <div class="image-overlay" style="--cols:{COLS}; --rows:{ROWS}">
     {#each imageBlocks as block}
       <div

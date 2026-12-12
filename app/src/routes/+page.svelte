@@ -12,20 +12,16 @@
   import { debugStats } from "$lib/debugStats.js";
 
   let { data } = $props();
-  // Data is loaded once; the page never re-runs load()
-  // svelte-ignore state_referenced_locally
   const phrases = data.phrases?.length ? data.phrases : FALLBACK;
 
   const usedOggetti = new Set();
 
-  // Label in the current language (oggetto_en comes from Weaver's translation)
   const oggettoFor = (p) =>
     (i18n.lang === "en" && p?.oggetto_en) || p?.oggetto || "";
 
   let machineRef;
   let physicsRef;
 
-  // On language change: relabel falling words and redraw open drawers
   $effect(() => {
     physicsRef?.setLang(i18n.lang);
     if (machineState === "open") {
@@ -38,7 +34,6 @@
   // Designed for the 50x70" exhibition screen, scaled to fit elsewhere
   const DESIGN_WIDTH = 1512;
   const MIN_PAGE_SCALE = 0.55;
-  // Portrait layout: distance (px) of the machine from the bottom edge
   const MACHINE_LIFT = 360;
 
   const MOBILE_MAX_SIDE = 640;
@@ -163,7 +158,6 @@
     return pick;
   }
 
-  // Wheels settled: open three drawers and pick their quotes.
   function finalize() {
     if (machineState === "open") return;
     machineState = "open";
@@ -576,7 +570,6 @@
         ? 'w-[min(100%,calc((100dvh-40px)*1220/900))]'
         : 'w-[min(100%,calc((100dvh-120px)*1220/900))]'}"
     >
-      <!-- On mobile the hint runs flat above the cord, not beside it -->
       <CordHint
         show={showHint}
         text={t().hint}

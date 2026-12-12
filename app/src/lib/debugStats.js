@@ -1,4 +1,3 @@
-// Plain counters written by the machine loop, read by the ?debug=1 overlay.
 export const debugStats = {
   frames: 0,
   idleFrames: 0,

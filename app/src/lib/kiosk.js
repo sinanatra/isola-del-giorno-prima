@@ -1,6 +1,3 @@
-// Kiosk watchdog and scheduled reload (see config.watchdog / config.reload).
-// Never reloads while someone is using the screen.
-
 import { config } from "$lib/config.js";
 import { isInteracting } from "$lib/activity.js";
 
