@@ -1,7 +1,6 @@
 <script>
   import { fly } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
-  import translations from "./translations.json";
 
   let { quotes = null, hidden = false, lang = "it", compact = false } = $props();
 
@@ -21,44 +20,6 @@
         hl: part.toLowerCase() === word.toLowerCase(),
       }));
   }
-
-  function segmentsFor(text, pattern) {
-    const whole = new RegExp(`^(?:${pattern})$`, "i");
-    return text
-      .split(new RegExp(`(${pattern})`, "gi"))
-      .filter((part) => part !== "")
-      .map((part) => ({ text: part, hl: whole.test(part) }));
-  }
-
-  // Highlights the first translated term found in the text, falling back
-  // to a loose stem match.
-  function highlightAny(text, candidates) {
-    if (!text) return [{ text, hl: false }];
-    const terms = [
-      ...new Set(
-        candidates
-          .filter(Boolean)
-          .map((c) => c.replace(/^(the|a|an|to)\s+/i, "").trim())
-          .filter((c) => c.length > 1),
-      ),
-    ];
-    const exact = terms.map((t) => `\\b${escapeRe(t)}\\b`);
-    const loose = terms
-      .filter((t) => !/\s/.test(t) && t.length >= 4)
-      .map(
-        (t) =>
-          `\\b${escapeRe(t.toLowerCase().replace(/(ies|es|s|e|y)$/, ""))}\\w{0,4}\\b`,
-      );
-    for (const pattern of [...exact, ...loose]) {
-      if (new RegExp(pattern, "i").test(text))
-        return segmentsFor(text, pattern);
-    }
-    return [{ text, hl: false }];
-  }
-
-  const englishTerms = (word) =>
-    word ? (translations.terms[word] ?? [word]) : [];
-  const translate = (text) => translations.texts[text] ?? text;
 </script>
 
 {#if quotes && !hidden}
@@ -82,8 +43,6 @@
             >
               {#if lang === "en" && q.phrase?.oggetto_en}
                 {q.phrase.oggetto_en}
-              {:else if lang === "en"}
-                {translate(q.oggetto)}
               {:else}
                 {q.oggetto}
               {/if}
@@ -96,11 +55,6 @@
               {#if q.phrase}
                 {#if lang === "en" && q.phrase.oggetto_en && q.phrase.testo_en}
                   {#each highlightSegments(q.phrase.testo_en, q.phrase.oggetto_en) as seg}
-                    {#if seg.hl}<mark class="hl">{seg.text}</mark
-                      >{:else}{seg.text}{/if}
-                  {/each}
-                {:else if lang === "en"}
-                  {#each highlightAny(q.phrase.testo_en ?? translate(stripCitation(q.phrase.testo)), englishTerms(q.oggetto)) as seg}
                     {#if seg.hl}<mark class="hl">{seg.text}</mark
                       >{:else}{seg.text}{/if}
                   {/each}
